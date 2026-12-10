@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0e0e10">
+  <meta name="description" content="Step Runner: a personal guided step runner with a session log.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="Step Runner">
+  <title>Step Runner</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+<div id="app">
+  <noscript><p class="screen">Step Runner needs JavaScript.</p></noscript>
+  <p id="boot-error" class="screen danger-text" role="alert" hidden></p>
+
+  <!-- idle -->
+  <section class="screen" id="screen-idle" data-screen="idle" hidden aria-labelledby="idle-title">
+    <header class="bar">
+      <h1 id="idle-title" tabindex="-1">Step Runner</h1>
+      <nav class="links" aria-label="App">
+        <button type="button" class="link" id="go-history">History</button>
+        <button type="button" class="link" id="reset">Reset</button>
+      </nav>
+    </header>
+
+    <div class="group">
+      <h3 class="label" id="conc-label">Concentration, mg/mL</h3>
+      <div class="segmented" id="conc" role="group" aria-labelledby="conc-label"></div>
+    </div>
+
+    <div class="group">
+      <h3 class="label" id="dose-label">Dose, mg</h3>
+      <div class="chips" id="chips" role="group" aria-labelledby="dose-label"></div>
+      <label class="field" for="dose"><span>mg</span>
+        <input id="dose" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-describedby="units warn">
+      </label>
+    </div>
+
+    <div class="readout">
+      <output id="units" for="dose">—</output>
+      <span id="overdraw" class="muted"></span>
+    </div>
+    <p id="warn" class="warn" aria-live="assertive" aria-atomic="true"></p>
+
+    <div class="group">
+      <h3 class="label" id="site-label">Site</h3>
+      <p id="site-rec" class="muted"></p>
+      <div class="site-pick">
+        <svg id="arm" class="arm" viewBox="0 0 240 172" aria-hidden="true" focusable="false">
+          <g class="limb">
+            <path d="M70 10 L66 82 L74 146"/>
+            <path d="M170 10 L174 82 L166 146"/>
+          </g>
+          <circle class="hand" cx="75" cy="156" r="14"/>
+          <circle class="hand" cx="165" cy="156" r="14"/>
+          <g class="crease">
+            <path d="M56 80 Q66 86 76 80"/>
+            <path d="M164 80 Q174 86 184 80"/>
+          </g>
+          <text class="side" x="26" y="22">L</text>
+          <text class="side" x="204" y="22">R</text>
+          <circle class="site-dot" data-site="lc" cx="66" cy="82" r="10"/>
+          <circle class="site-dot" data-site="lf" cx="70" cy="116" r="10"/>
+          <circle class="site-dot" data-site="rc" cx="174" cy="82" r="10"/>
+          <circle class="site-dot" data-site="rf" cx="170" cy="116" r="10"/>
+        </svg>
+        <div class="chips stack" id="sites" role="group" aria-labelledby="site-label"></div>
+      </div>
+    </div>
+
+    <button type="button" id="start" class="primary wide" disabled>Start</button>
+
+    <details id="stock" class="group">
+      <summary>Stock calculator</summary>
+      <div class="stock-grid">
+        <label class="field" for="stock-g"><span>g</span>
+          <input id="stock-g" type="text" inputmode="decimal" autocomplete="off" spellcheck="false">
+        </label>
+        <label class="field" for="stock-ml"><span>water mL</span>
+          <input id="stock-ml" type="text" inputmode="decimal" autocomplete="off" spellcheck="false">
+        </label>
+      </div>
+      <p><output id="stock-out" for="stock-g stock-ml">—</output></p>
+      <button type="button" id="stock-use" disabled>Use this</button>
+    </details>
+
+    <div id="install-hint" class="hint" hidden>
+      <p id="install-text"></p>
+      <div class="row">
+        <button type="button" id="install-go" hidden>Install</button>
+        <button type="button" id="install-dismiss" class="link">Dismiss</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- session -->
+  <section class="screen" id="screen-session" data-screen="session" hidden aria-labelledby="step-title">
+    <header class="bar">
+      <p id="progress" class="mono">STEP 1 / 1</p>
+      <p id="phase" class="mono phase"></p>
+    </header>
+    <article class="card" id="card">
+      <h2 id="step-title" tabindex="-1"></h2>
+      <p id="step-body"></p>
+      <div id="flags-box" hidden>
+        <h3 class="label" id="flags-label">Flags</h3>
+        <div class="chips" id="flags" role="group" aria-labelledby="flags-label"></div>
+      </div>
+      <div id="timer-slot">
+        <div id="timer-box" class="timer-box" hidden>
+          <div id="timer" class="timer" aria-live="polite" aria-atomic="true">
+            <div id="timer-fill" class="timer-fill"></div>
+            <span id="timer-label" class="timer-label" aria-hidden="true"></span>
+            <span id="timer-status" class="sr-only"></span>
+          </div>
+          <button type="button" id="timer-toggle" class="timer-toggle">Start</button>
+        </div>
+      </div>
+    </article>
+    <p id="dose-line" class="muted dose-line"></p>
+    <div class="actions">
+      <button type="button" id="back">Back</button>
+      <button type="button" id="next" class="primary">Next</button>
+    </div>
+    <button type="button" id="miss" class="danger wide" hidden>Missed</button>
+  </section>
+
+  <!-- miss -->
+  <section class="screen" id="screen-miss" data-screen="miss" hidden aria-labelledby="miss-title">
+    <header class="bar">
+      <p class="mono phase danger-text">MISS</p>
+    </header>
+    <article class="card card-miss">
+      <h2 id="miss-title" tabindex="-1"></h2>
+      <p id="miss-body"></p>
+      <div id="miss-timer-slot"></div>
+    </article>
+    <button type="button" id="miss-resume" class="primary wide">Resume</button>
+  </section>
+
+  <!-- done -->
+  <section class="screen" id="screen-done" data-screen="done" hidden aria-labelledby="done-title">
+    <h2 id="done-title" tabindex="-1">Session logged</h2>
+    <pre id="summary"></pre>
+    <div class="actions">
+      <button type="button" id="share">Share</button>
+      <button type="button" id="done-history">History</button>
+    </div>
+    <p id="share-status" class="muted" role="status"></p>
+    <button type="button" id="new-session" class="primary wide">New session</button>
+  </section>
+
+  <!-- history -->
+  <section class="screen" id="screen-history" data-screen="history" hidden aria-labelledby="history-title">
+    <header class="bar">
+      <h2 id="history-title" tabindex="-1">History</h2>
+      <nav class="links" aria-label="History"><button type="button" class="link" id="history-back">Back</button></nav>
+    </header>
+    <ol id="history-list"></ol>
+    <p id="history-empty" class="muted" hidden>No sessions yet.</p>
+    <button type="button" id="history-clear" class="danger wide">Clear all</button>
+  </section>
+</div>
+
+<div id="update" class="banner" role="status" hidden>
+  <span>Update ready.</span>
+  <button type="button" id="update-go">Reload</button>
+</div>
+</body>
+</html>
