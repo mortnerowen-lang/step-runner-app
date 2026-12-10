@@ -6,7 +6,7 @@
  * @typedef {{ id: string, phase: Phase, title: string, body: string,
  *             key?: boolean, timer: TimerSpec | null }} Step
  * @typedef {{ id: string, label: string, order: number }} Site
- * @typedef {{ version: number, concentrations: number[], doseChips: number[],
+ * @typedef {{ version: number, concentration: number, doseChips: number[],
  *             sites: Site[], steps: Step[],
  *             miss: { title: string, body: string, timer: TimerSpec },
  *             flags: string[], phases: Record<Phase, string> }} Content
@@ -70,9 +70,7 @@ export function validateContent(c) {
   const errs = [];
   if (!isObj(c)) return ['content is not an object'];
   if (!isInt(c.version)) errs.push('version');
-  if (!Array.isArray(c.concentrations) || !c.concentrations.length || !c.concentrations.every(isPos)) {
-    errs.push('concentrations');
-  }
+  if (!isPos(c.concentration)) errs.push('concentration');
   if (!Array.isArray(c.doseChips) || !c.doseChips.every(isPos)) errs.push('doseChips');
   if (!Array.isArray(c.sites) || !c.sites.length) errs.push('sites');
   else c.sites.forEach((s, i) => {

@@ -133,19 +133,16 @@ export function createMachine(content) {
 
     /**
      * @param {import('./schema.js').MachineState} state
-     * @param {{ mg: number, concentration: number, site: string, now?: number }} opts
+     * @param {{ mg: number, site: string, now?: number }} opts
      */
-    start(state, { mg, concentration, site, now = Date.now() }) {
+    start(state, { mg, site, now = Date.now() }) {
       if (state.screen === 'session' || state.screen === 'miss') return intent(state);
       if (!(mg > 0) || !Number.isFinite(mg)) throw new RangeError('mg must be > 0');
-      // Any positive concentration: the presets come from content.concentrations,
-      // and the stock calculator can supply others.
-      if (!(concentration > 0) || !Number.isFinite(concentration)) throw new RangeError('concentration must be > 0');
       if (!siteIds.has(site)) throw new RangeError('unknown site');
-      const u = calcUnits(mg, concentration);
+      const u = calcUnits(mg);
       const session = {
-        startedAt: now, updatedAt: now, mg, concentration,
-        units: u, overdraw: calcOverdraw(mg, concentration), warn: barrelWarn(u),
+        startedAt: now, updatedAt: now, mg, concentration: content.concentration,
+        units: u, overdraw: calcOverdraw(mg), warn: barrelWarn(u),
         site, step: 0, missed: false, returnIndex: null, flags: [], timer: 'idle'
       };
       return withSession({ ...state, last: null, from: null }, 'session', session, [{ type: 'awake', on: true }]);

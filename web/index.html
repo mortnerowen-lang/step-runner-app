@@ -33,13 +33,9 @@
     </header>
 
     <div class="group">
-      <h3 class="label" id="conc-label">Concentration, mg/mL</h3>
-      <div class="segmented" id="conc" role="group" aria-labelledby="conc-label"></div>
-    </div>
-
-    <div class="group">
       <h3 class="label" id="dose-label">Dose, mg</h3>
       <div class="chips" id="chips" role="group" aria-labelledby="dose-label"></div>
+      <p class="muted" id="dose-hint">1 unit = 1 mg</p>
       <label class="field" for="dose"><span>mg</span>
         <input id="dose" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-describedby="units warn">
       </label>
@@ -80,17 +76,13 @@
     <button type="button" id="start" class="primary wide" disabled>Start</button>
 
     <details id="stock" class="group">
-      <summary>Stock calculator</summary>
+      <summary>Batch calculator</summary>
       <div class="stock-grid">
         <label class="field" for="stock-g"><span>g</span>
           <input id="stock-g" type="text" inputmode="decimal" autocomplete="off" spellcheck="false">
         </label>
-        <label class="field" for="stock-ml"><span>water mL</span>
-          <input id="stock-ml" type="text" inputmode="decimal" autocomplete="off" spellcheck="false">
-        </label>
       </div>
-      <p><output id="stock-out" for="stock-g stock-ml">—</output></p>
-      <button type="button" id="stock-use" disabled>Use this</button>
+      <p><output id="stock-out" for="stock-g" aria-live="polite">—</output></p>
     </details>
 
     <div id="install-hint" class="hint" hidden>

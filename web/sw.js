@@ -1,7 +1,7 @@
 // Service worker: precaches the app shell so Step Runner runs offline.
 // Bump V on every release; the page offers a reload when a new one waits.
 
-const V = '2';
+const V = '3';
 const CACHE = `step-runner-v${V}`;
 
 const SHELL = [
@@ -26,7 +26,10 @@ const SHELL = [
 ];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)));
+  // cache: 'reload' skips the browser's HTTP cache, so a new version never
+  // stores files left over from the previous one.
+  event.waitUntil(caches.open(CACHE).then((cache) =>
+    cache.addAll(SHELL.map((url) => new Request(url, { cache: 'reload' })))));
 });
 
 self.addEventListener('activate', (event) => {

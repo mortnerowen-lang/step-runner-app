@@ -30,7 +30,7 @@ const UI = {
   rec: (r) => (r.daysAgo === null
     ? `Suggested: ${r.label}, not used yet`
     : `Suggested: ${r.label}, last used ${r.daysAgo}d ago`),
-  stockOut: (c) => `= ${fmt(c)} mg/mL`,
+  stockOut: (ml) => `= ${fmt(ml)} mL water`,
   progress: (n, total) => `STEP ${n} / ${total}`,
   next: 'Next',
   save: 'Save',
@@ -41,7 +41,7 @@ const UI = {
   timerRestart: 'Restart',
   timerDone: 'Time',
   paused: 'Paused',
-  doseLine: (d, site) => `${fmt(d.mg)} mg @ ${fmt(d.concentration)} mg/mL · ${d.units}u · ${site}`,
+  doseLine: (d, site) => `${fmt(d.mg)} mg · ${d.units}u · ${site}`,
   share: 'Share',
   copy: 'Copy',
   copied: 'Copied.',
@@ -63,7 +63,7 @@ let content, machine, store, platform;
 let rawPlatform = null; // the adapter itself, for shell-only extras (unlock, background alerts)
 let state = null;
 let prefs = null;
-const form = { mg: null, concentration: null, site: null, siteChosen: false };
+const form = { mg: null, site: null, siteChosen: false };
 
 let timer = null;      // running createTimer() handle
 let tspec = null;      // { seconds, label } of the countdown on screen
@@ -257,19 +257,11 @@ async function renderIdle() {
 }
 
 function renderForm() {
-  const custom = $('conc-custom');
-  const isPreset = content.concentrations.includes(form.concentration);
-  custom.hidden = isPreset;
-  if (!isPreset) {
-    custom.textContent = fmt(form.concentration);
-    custom.dataset.c = String(form.concentration);
-  }
-  for (const b of $('conc').children) b.setAttribute('aria-pressed', String(Number(b.dataset.c) === form.concentration));
   for (const b of $('chips').children) b.setAttribute('aria-pressed', String(Number(b.dataset.mg) === form.mg));
   for (const b of $('sites').children) b.setAttribute('aria-pressed', String(b.dataset.site === form.site));
   for (const dot of document.querySelectorAll('#arm .site-dot')) dot.classList.toggle('sel', dot.dataset.site === form.site);
 
-  const d = calcDose(form.mg, form.concentration);
+  const d = calcDose(form.mg);
   $('units').textContent = d ? `${d.units}u` : UI.none;
   $('overdraw').textContent = d ? UI.overdraw(d.overdraw) : '';
   const w = d && d.warn ? UI.warn : '';
@@ -319,7 +311,7 @@ function summaryText(e) {
   return [
     UI.appName,
     stamp(e.ts),
-    `${fmt(e.mg)} mg @ ${fmt(e.concentration)} mg/mL = ${e.units}u`,
+    `${fmt(e.mg)} mg = ${e.units}u`,
     `Site: ${siteLabel(e.site)}`,
     `Missed: ${e.missed ? UI.yes : UI.no}`,
     `Flags: ${e.flags.length ? e.flags.join(', ') : UI.none}`
@@ -354,7 +346,7 @@ function historyItem(e) {
 
   const meta = document.createElement('p');
   meta.className = 'muted';
-  meta.textContent = `${fmt(e.mg)} mg · ${fmt(e.concentration)} mg/mL · ${e.units}u`;
+  meta.textContent = `${fmt(e.mg)} mg · ${e.units}u`;
   if (e.missed) {
     const m = document.createElement('span');
     m.className = 'missed';
@@ -392,17 +384,6 @@ function chip(text, onClick) {
 }
 
 function build() {
-  const conc = $('conc');
-  for (const c of content.concentrations) {
-    const b = chip(fmt(c), () => setConcentration(c));
-    b.dataset.c = String(c);
-    conc.append(b);
-  }
-  const custom = chip('', () => {});
-  custom.id = 'conc-custom';
-  custom.hidden = true;
-  conc.append(custom);
-
   for (const mg of content.doseChips) {
     const b = chip(fmt(mg), () => {
       form.mg = mg;
@@ -432,12 +413,6 @@ function build() {
   }
 }
 
-function setConcentration(c) {
-  form.concentration = c;
-  enqueue(async () => { prefs = await store.savePrefs({ concentration: c }); });
-  renderForm();
-}
-
 function chooseSite(id) {
   form.site = id;
   form.siteChosen = true;
@@ -449,10 +424,10 @@ const parseNum = (s) => {
   return s.trim() !== '' && Number.isFinite(n) && n > 0 ? n : null;
 };
 
-function stockValue() {
+/** Water to add to g grams to make the bundle's concentration (10 mL per g at 100 mg/mL). */
+function batchWaterMl() {
   const g = parseNum($('stock-g').value);
-  const ml = parseNum($('stock-ml').value);
-  return g && ml ? g * 1000 / ml : null;
+  return g ? g * 1000 / content.concentration : null;
 }
 
 function resetForm() {
@@ -469,27 +444,19 @@ function bind() {
     renderForm();
   });
   $('start').addEventListener('click', () => {
-    if (!calcDose(form.mg, form.concentration) || !form.site) return;
-    const opts = { mg: form.mg, concentration: form.concentration, site: form.site, now: Date.now() };
+    if (!calcDose(form.mg) || !form.site) return;
+    const opts = { mg: form.mg, site: form.site, now: Date.now() };
     if (typeof rawPlatform.prepare === 'function') rawPlatform.prepare();
     dispatch((s) => machine.start(s, opts));
   });
-  for (const id of ['stock-g', 'stock-ml']) {
-    $(id).addEventListener('input', () => {
-      const c = stockValue();
-      $('stock-out').textContent = c ? UI.stockOut(c) : UI.none;
-      $('stock-use').disabled = !c;
-    });
-  }
-  $('stock-use').addEventListener('click', () => {
-    const c = stockValue();
-    if (c) setConcentration(c);
+  $('stock-g').addEventListener('input', () => {
+    const ml = batchWaterMl();
+    $('stock-out').textContent = ml ? UI.stockOut(ml) : UI.none;
   });
   $('go-history').addEventListener('click', () => dispatch((s) => machine.showHistory(s)));
   $('reset').addEventListener('click', () => {
     if (!confirm(UI.confirmReset)) return;
     resetForm();
-    form.concentration = content.concentrations[0];
     dispatch((s) => machine.reset(s));
   });
   $('install-dismiss').addEventListener('click', () => enqueue(async () => {
@@ -611,7 +578,6 @@ async function boot() {
   }
 
   prefs = await store.loadPrefs();
-  form.concentration = prefs.concentration ?? content.concentrations[0];
   build();
   bind();
   const saved = await store.loadSession();

@@ -49,19 +49,18 @@ export function history(log, limit = 20) {
 /**
  * The `?seed=1` fixture: one entry per site, oldest first in site order,
  * at N..1 days ago (4, 3, 2, 1 for the four bundled sites). Dose values come
- * from the bundle (first chip, first concentration) through the units formula.
+ * from the bundle (first chip, the bundle's concentration) through the units formula.
  * @param {import('./schema.js').Content} content @param {number} [now]
  * @returns {import('./schema.js').LogEntry[]}
  */
 export function seedLog(content, now = Date.now()) {
   const ordered = [...content.sites].sort((a, b) => a.order - b.order);
   const mg = content.doseChips[0];
-  const concentration = content.concentrations[0];
   return ordered.map((s, i) => ({
     ts: now - (ordered.length - i) * DAY_MS,
     mg,
-    concentration,
-    units: calcUnits(mg, concentration),
+    concentration: content.concentration,
+    units: calcUnits(mg),
     site: s.id,
     missed: false,
     flags: []

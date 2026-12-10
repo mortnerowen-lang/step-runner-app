@@ -236,7 +236,7 @@ pre {
   body { background: #fff; color: #000; font-size: 12pt; }
   .screen { padding: 0 !important; }
   nav, .links, .actions, .banner, details, #miss, #start, #install-hint,
-  .timer-toggle, .arm, #chips, #conc button:not([aria-pressed="true"]),
+  .timer-toggle, .arm, #chips,
   #sites button:not([aria-pressed="true"]), #history-clear, #new-session,
   #flags button:not([aria-pressed="true"]), #history-list button:not([aria-pressed="true"]) { display: none !important; }
   button { border: 0; padding: 0; min-height: 0; color: #000; background: none !important; font-weight: 700; }
